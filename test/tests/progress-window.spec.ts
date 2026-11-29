@@ -1,6 +1,5 @@
-import { assert } from "chai";
+import { assert, zo } from "zotero-plugin-scaffold/test";
 import { config } from "../../package.json";
-import { useFakeTimersOn } from "../helpers/fake-timers";
 
 const PREF_PREFIX = config.prefsPrefix;
 const FTL = `${config.addonRef}-addon.ftl`;
@@ -130,24 +129,31 @@ describe("progress window", function () {
     assert.equal(lines[1], l10nMessage("info-batch-saved", { count: 1 }));
     assert.notEqual(lines[2], l10nMessage("info-batch-break"));
 
-    const clock = useFakeTimersOn(win);
+    // The close is scheduled on the notification window itself, so the clock has
+    // to be installed there: a clock on the test page cannot drive `win.setTimeout`.
+    zo.useFakeTimers({
+      global: win,
+      toFake: ["setTimeout", "clearTimeout"],
+      // `finish()` scheduled its close timer before the clock was installed; it
+      // is a real one, and `clearCloseTimer()` still has to be able to cancel it.
+      shouldClearNativeTimers: true,
+    });
     try {
-      // Keeping the mouse over the window postpones the close (#461). The timer
-      // `finish()` scheduled is a real one and is cancelled here.
+      // Keeping the mouse over the window postpones the close (#461).
       win.dispatchEvent(new (win as any).MouseEvent("mouseover"));
-      assert.equal(clock.countTimers(), 1, "mouseover should schedule one timer");
+      assert.equal(zo.getTimerCount(), 1, "mouseover should schedule one timer");
       // A timer that was not postponed would fire at `CLOSE_DELAY`.
-      await clock.tickAsync(CLOSE_DELAY + 1);
+      await zo.advanceTimersByTimeAsync(CLOSE_DELAY + 1);
       assert.isFalse(win.closed, "progress window should stay while the mouse is over it");
 
       // Moving it out restarts the close timer, even if Zotero's own `mouseout`
       // bounds check misjudges the pointer position on scaled displays.
       win.dispatchEvent(new (win as any).MouseEvent("mouseout"));
-      await clock.tickAsync(CLOSE_DELAY);
+      await zo.advanceTimersByTimeAsync(CLOSE_DELAY);
       assert.isTrue(win.closed, "progress window should close after the mouse leaves it");
     }
     finally {
-      clock.uninstall();
+      zo.useRealTimers();
     }
   });
 
