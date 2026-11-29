@@ -1,3 +1,4 @@
+import { expect } from "zotero-plugin-scaffold/test";
 import { config } from "../../package.json";
 import { CorrectDateFormat, normalizeDateSeparators } from "../../src/modules/rules/correct-date-format";
 

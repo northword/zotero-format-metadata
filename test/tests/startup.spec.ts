@@ -1,4 +1,4 @@
-import { assert } from "chai";
+import { assert } from "zotero-plugin-scaffold/test";
 import { config } from "../../package.json";
 
 describe("startup", function () {

@@ -4,8 +4,9 @@ blockExoticSubdeps: false
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - zotero-plugin-toolkit
-  - zotero-plugin-scaffold
   - zotero-types
+  - "@zotero-plugin/*"
+  - zotero-plugin-scaffold@1.0.0-beta.1
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
