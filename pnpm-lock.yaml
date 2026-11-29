@@ -194,12 +194,6 @@ importers:
       '@antfu/eslint-config':
         specifier: ^9.5.1
         version: 9.5.1(@typescript-eslint/typescript-estree@8.72.2(supports-color@8.1.1)(typescript@6.0.3))(@typescript-eslint/utils@8.72.2(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(@vue/compiler-sfc@3.5.45)(eslint-plugin-format@2.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1)))(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)(vitest@5.1.0)
-      '@types/chai':
-        specifier: ^5.2.3
-        version: 5.2.3
-      '@types/mocha':
-        specifier: ^10.0.10
-        version: 10.0.10
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -212,9 +206,6 @@ importers:
       autocorrect-node:
         specifier: ^2.14.0
         version: 2.14.0
-      chai:
-        specifier: ^6.3.0
-        version: 6.3.0
       eslint:
         specifier: ^10.14.0
         version: 10.15.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -227,9 +218,6 @@ importers:
       lint-staged:
         specifier: ^17.6.0
         version: 17.6.0
-      mocha:
-        specifier: ^12.0.3
-        version: 12.0.3
       prettier:
         specifier: ^3.9.10
         version: 3.10.1
