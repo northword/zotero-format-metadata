@@ -20,7 +20,6 @@ function registerFieldMenus() {
       menuType: "menuitem",
       l10nID: getLocaleID(rule.fieldMenu?.l10nID),
       icon: rule.fieldMenu?.icon,
-      enableForTabTypes: rule.targetItemTypes,
       onShowing: (_event, context) => {
         // set visible
         const visiable: boolean = rule.targetItemField === context.fieldName;
@@ -63,7 +62,6 @@ function registerItemMenus() {
     return {
       menuType: "menuitem",
       l10nID,
-      // enableForTabTypes: rule?.targetItemTypes,
       onShowing(event, context) {
         const enabled: boolean = !(menu?.mutiltipleItems === false && context.items!.length > 1);
         context.setEnabled(enabled);

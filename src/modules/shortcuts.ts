@@ -29,7 +29,7 @@ export function registerShortcuts() {
     logger.debug(data.type, data.keyboard);
 
     if (data.keyboard.equals(resolveShortcut("lint"))) {
-      addon.hooks.onLintInBatch("standard", "item");
+      addon.hooks.onLintInBatch("standard", Zotero.getActiveZoteroPane()?.getSelectedItems() ?? []);
       return;
     }
 
@@ -37,20 +37,22 @@ export function registerShortcuts() {
       return;
     }
 
+    const win = ev.target as Window;
+
     if (data.keyboard.equals(resolveShortcut("subscript"))) {
-      addon.hooks.onShortcuts("subscript");
+      addon.hooks.onShortcuts("subscript", win);
     }
     else if (data.keyboard.equals(resolveShortcut("supscript"))) {
-      addon.hooks.onShortcuts("supscript");
+      addon.hooks.onShortcuts("supscript", win);
     }
     else if (data.keyboard.equals(resolveShortcut("bold"))) {
-      addon.hooks.onShortcuts("bold");
+      addon.hooks.onShortcuts("bold", win);
     }
     else if (data.keyboard.equals(resolveShortcut("italic"))) {
-      addon.hooks.onShortcuts("italic");
+      addon.hooks.onShortcuts("italic", win);
     }
     else if (data.keyboard.equals(resolveShortcut("nocase"))) {
-      addon.hooks.onShortcuts("nocase");
+      addon.hooks.onShortcuts("nocase", win);
     }
   });
 }

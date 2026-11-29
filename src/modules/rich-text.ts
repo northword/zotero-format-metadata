@@ -98,7 +98,7 @@ class ButtonManager {
     button.addEventListener("mousedown", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      addon.hooks.onShortcuts(btn.hookName);
+      addon.hooks.onShortcuts(btn.hookName, this.window);
     });
 
     return button;
@@ -210,7 +210,7 @@ class PreviewManager {
 }
 
 /** -------------------- MAIN CLASS -------------------- */
-export class RichTextToolBar {
+class RichTextToolBar {
   private observer?: MutationObserver;
   private buttonManager?: ButtonManager;
   private previewManager?: PreviewManager;
@@ -222,11 +222,11 @@ export class RichTextToolBar {
     subtree: true,
   };
 
-  constructor(private window: Window) {}
+  constructor(private window: _ZoteroTypes.MainWindow) {}
 
-  private get itemPaneHeader(): HTMLElement {
-    // @ts-expect-error itemPane has inited so not false
-    return Zotero.getActiveZoteroPane().itemPane._itemDetails._header;
+  private get itemPaneHeader(): HTMLElement | null {
+    // @ts-expect-error itemPane has inited so not false, and _itemDetails is not typed
+    return this.window.ZoteroPane?.itemPane?._itemDetails?._header ?? null;
   }
 
   private get contextPaneHeader(): HTMLElement | null {
@@ -237,7 +237,7 @@ export class RichTextToolBar {
    * @todo title not initialized when richtext class init
    */
   get itemPaneTitleField() {
-    const itemPane = Zotero.getActiveZoteroPane()?.itemPane;
+    const itemPane = this.window.ZoteroPane?.itemPane;
     if (!itemPane)
       return undefined;
 
@@ -267,7 +267,7 @@ export class RichTextToolBar {
 
     // MutationObserver not a global object in Zotero's plugin sandbox,
     // So we define it here, it actually in window, but miss types.
-    const MutationObserver = (this.window as Window & typeof globalThis).MutationObserver;
+    const MutationObserver = (this.window as unknown as Window & typeof globalThis).MutationObserver;
     this.observer = new MutationObserver(this.onMutations.bind(this));
 
     this.addObserver(this.itemPaneHeader);
@@ -333,14 +333,30 @@ export class RichTextToolBar {
   }
 }
 
+const toolBars = new WeakMap<Window, RichTextToolBar>();
+
+export function initRichTextToolBar(win: _ZoteroTypes.MainWindow): void {
+  if (toolBars.has(win))
+    return;
+
+  const toolBar = new RichTextToolBar(win);
+  toolBars.set(win, toolBar);
+  toolBar.init();
+}
+
+export function unloadRichTextToolBar(win: Window): void {
+  toolBars.get(win)?.clean();
+  toolBars.delete(win);
+}
+
 /**
  * Get the selected text and replace it with text with or without HTML tags depending on the operation.
  * @param tag sub | sup | b | i
  *
  * @see https://stackoverflow.com/questions/31036076/how-to-replace-selected-text-in-a-textarea-with-javascript
  */
-export function setHtmlTag(tag: string, attribute?: string, value?: string): void {
-  const textarea = Zotero.getMainWindow().document.activeElement as HTMLTextAreaElement;
+export function setHtmlTag(tag: string, win: Window, attribute?: string, value?: string): void {
+  const textarea = win.document.activeElement as HTMLTextAreaElement;
   if (!textarea || textarea.selectionStart == null || textarea.selectionEnd == null)
     return;
 
@@ -359,7 +375,7 @@ export function setHtmlTag(tag: string, attribute?: string, value?: string): voi
 
   // Dispatch input event to trigger any listeners
   // Zotero not expose Event as global vars, so we define it here
-  const Event = Zotero.getMainWindow().Event;
+  const Event = win.Event;
   const inputEvent = new Event("input", { bubbles: true });
   textarea.dispatchEvent(inputEvent);
 
