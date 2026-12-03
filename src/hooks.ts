@@ -5,7 +5,7 @@ import { registerExtraColumns } from "./modules/item-tree";
 import { registerMenu } from "./modules/menu";
 import { registerNotifier, unregisterNotifier } from "./modules/notifier";
 import { registerPrefs, registerPrefsScripts } from "./modules/preference";
-import { RichTextToolBar, setHtmlTag } from "./modules/rich-text";
+import { initRichTextToolBar, setHtmlTag, unloadRichTextToolBar } from "./modules/rich-text";
 import { Rules } from "./modules/rules";
 import { registerShortcuts } from "./modules/shortcuts";
 import { closeAllDialogs } from "./utils/dialog";
@@ -13,29 +13,27 @@ import { toArray } from "./utils/general";
 import { initLocale, registerMainWindowLocale, unloadLocale, unregisterMainWindowLocale } from "./utils/locale";
 import { logger } from "./utils/logger";
 import { getPref } from "./utils/prefs";
-import { createZToolkit } from "./utils/ztoolkit";
 
 async function onStartup() {
   await Promise.all([Zotero.initializationPromise, Zotero.unlockPromise, Zotero.uiReadyPromise]);
   initLocale();
   registerPrefs();
   registerNotifier();
+  registerMenu();
+  registerExtraColumns();
+  registerShortcuts();
+
   await Promise.all(Zotero.getMainWindows().map(onMainWindowLoad));
   await checkCompat();
 }
 
-async function onMainWindowLoad(win: Window): Promise<void> {
-  // Create ztoolkit for every window
-  addon.data.ztoolkit = createZToolkit();
+async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerMainWindowLocale(win);
-  registerShortcuts();
-  registerMenu();
-  registerExtraColumns();
-  new RichTextToolBar(win).init();
+  initRichTextToolBar(win);
 }
 
-async function onMainWindowUnload(win: Window): Promise<void> {
-  ztoolkit.unregisterAll();
+async function onMainWindowUnload(win: _ZoteroTypes.MainWindow): Promise<void> {
+  unloadRichTextToolBar(win);
   unregisterMainWindowLocale(win);
 }
 
@@ -115,25 +113,25 @@ async function onPrefsEvent(type: string, data: { [key: string]: never }) {
   }
 }
 
-function onShortcuts(type: string) {
+function onShortcuts(type: string, win: Window) {
   switch (type) {
     case "subscript":
-      setHtmlTag("sub");
+      setHtmlTag("sub", win);
       break;
     case "supscript":
-      setHtmlTag("sup");
+      setHtmlTag("sup", win);
       break;
     case "bold":
-      setHtmlTag("b");
+      setHtmlTag("b", win);
       break;
     case "italic":
-      setHtmlTag("i");
+      setHtmlTag("i", win);
       break;
     case "nocase":
-      setHtmlTag("span", "class", "nocase");
+      setHtmlTag("span", win, "class", "nocase");
       break;
     case "small-caps":
-      setHtmlTag("span", "style", "font-variant:small-caps;");
+      setHtmlTag("span", win, "style", "font-variant:small-caps;");
       break;
     case "confliction":
       break;
@@ -145,30 +143,16 @@ function onShortcuts(type: string) {
 /**
  * 分发批量执行某函数的任务
  * @param ruleIDs 批量处理任务的类别，决定调用的函数
- * @param items 需要批量处理的 Zotero.Item[]，或通过触发批量任务的位置决定 Zotero Item 的获取方式。 "item" | "collection" | XUL.MenuPopup | "menuFile" | "menuEdit" | "menuView" | "menuGo" | "menuTools" | "menuHelp"
+ * @param items 需要批量处理的 Zotero.Item[]
  * @param options 批量执行的选项
  * @param options.silent 不显示进度窗口和结果窗口
  * @returns 本次批量处理的记录，即结果窗口中显示的条目
  */
 async function onLintInBatch(
   ruleIDs: Arrayable<ID | "standard">,
-  items: Zotero.Item[] | "item" | "collection" | string,
+  items: Zotero.Item[],
   options: { silent?: boolean } = {},
 ): Promise<ReportInfo[]> {
-  if (typeof items === "string") {
-    switch (items) {
-      case "item":
-        items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
-        break;
-      case "collection":
-        items = Zotero.getActiveZoteroPane()?.getSelectedCollection()?.getChildItems() ?? [];
-        break;
-      default:
-        items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
-        break;
-    }
-  }
-
   items = items.filter(item => item.isRegularItem());
 
   const rules = toArray(ruleIDs).map(id =>

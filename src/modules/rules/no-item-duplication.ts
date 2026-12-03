@@ -38,8 +38,13 @@ export const NoItemDuplication = defineRule({
             // Focus the main window
             mainWindow.focus();
 
-            // Focus to item tree view
-            mainWindow.Zotero_Tabs.select("zotero-pane");
+            // Focus to item tree view. Zotero 11 renames the library tab ID, so
+            // prefer the API that selects whichever library tab is current.
+            const tabs = mainWindow.Zotero_Tabs as typeof mainWindow.Zotero_Tabs & { selectLibraryTab?: () => void };
+            if (tabs.selectLibraryTab)
+              tabs.selectLibraryTab();
+            else
+              tabs.select("zotero-pane");
 
             // Focus to 'duplicates' collection
             mainWindow.ZoteroPane.setVirtual(item.libraryID, "duplicates", true, true);
