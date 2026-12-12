@@ -1,4 +1,5 @@
 import type { FluentMessageId } from "../../typings/i10n";
+import type { LibraryView } from "../utils/zotero";
 import { getString } from "../utils/locale";
 import { getPref } from "../utils/prefs";
 import { removeHtmlTag } from "../utils/str";
@@ -6,15 +7,6 @@ import { removeHtmlTag } from "../utils/str";
 const TOOLBAR_CLASS = "linter-richtext-toolbar";
 const PREVIEW_ID = "zotero-textarea-preview";
 const BUTTON_ICON_SIZE = 16;
-
-/**
- * The part of `library-view` that this module needs.
- * `zotero-types` does not describe the Zotero 11 library view yet.
- */
-export interface LibraryView {
-  tabID: string;
-  getElement: (id: string) => Element | null;
-}
 
 interface ButtonConfig {
   name: string;
@@ -233,18 +225,11 @@ class RichTextToolBar {
 
   constructor(
     private window: _ZoteroTypes.MainWindow,
-    /** Set when the toolbar belongs to one library view (Zotero 11). */
-    private libraryView?: LibraryView,
+    private libraryView: LibraryView,
   ) {}
 
-  /**
-   * The item pane of our library view, or of the window's active view when the
-   * window has no library-view hooks to tell us which view loaded (Zotero 10).
-   */
   private get itemPane(): any {
-    return this.libraryView
-      ? this.libraryView.getElement("zotero-item-pane")
-      : this.window.ZoteroPane?.itemPane;
+    return this.libraryView.getElement("zotero-item-pane");
   }
 
   private get itemPaneHeader(): HTMLElement | null {
@@ -253,9 +238,7 @@ class RichTextToolBar {
 
   private get contextPaneHeader(): HTMLElement | null {
     const deck = this.window.ZoteroContextPane?.context?._itemPaneDeck;
-    const panel = this.libraryView
-      ? deck?.querySelector(`[data-tab-id="${this.libraryView.tabID}"]`)
-      : deck?.firstChild;
+    const panel = deck?.querySelector(`[data-tab-id="${this.libraryView.tabID}"]`);
     return panel?._header ?? null;
   }
 
@@ -346,27 +329,20 @@ class RichTextToolBar {
   }
 }
 
-/**
- * One toolbar per library view, keyed by the view. Zotero 10 has no
- * library-view hooks, so there it is keyed by the window, whose main-window
- * hook fires once per library view there.
- */
-const toolBars = new WeakMap<Window | LibraryView, RichTextToolBar>();
+const toolBars = new WeakMap<LibraryView, RichTextToolBar>();
 
-export function initRichTextToolBar(win: _ZoteroTypes.MainWindow, libraryView?: LibraryView): void {
-  const key = libraryView ?? win;
-  if (toolBars.has(key))
+export function initRichTextToolBar(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): void {
+  if (toolBars.has(libraryView))
     return;
 
   const toolBar = new RichTextToolBar(win, libraryView);
-  toolBars.set(key, toolBar);
+  toolBars.set(libraryView, toolBar);
   toolBar.init();
 }
 
-export function unloadRichTextToolBar(win: Window, libraryView?: LibraryView): void {
-  const key = libraryView ?? win;
-  toolBars.get(key)?.clean();
-  toolBars.delete(key);
+export function unloadRichTextToolBar(libraryView: LibraryView): void {
+  toolBars.get(libraryView)?.clean();
+  toolBars.delete(libraryView);
 }
 
 /**

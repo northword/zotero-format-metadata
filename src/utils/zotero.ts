@@ -1,3 +1,14 @@
+/** Subset of Zotero 11's library-view, which `zotero-types` doesn't describe yet. */
+export interface LibraryView {
+  tabID: string;
+  loaded: boolean;
+  getElement: (id: string) => Element | null;
+}
+
+export function getLibraryViews(win: _ZoteroTypes.MainWindow): LibraryView[] {
+  return (win.ZoteroPane?.libraryViews ?? []) as LibraryView[];
+}
+
 export function isRegularItem() {
   const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
   const isRegularItem = items.some(item => item.isRegularItem());

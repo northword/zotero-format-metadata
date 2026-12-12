@@ -1,6 +1,6 @@
 import type { ReportInfo } from "./modules/reporter";
-import type { LibraryView } from "./modules/rich-text";
 import type { Arrayable } from "./utils/types";
+import type { LibraryView } from "./utils/zotero";
 import { checkCompat } from "./modules/compat";
 import { registerExtraColumns } from "./modules/item-tree";
 import { registerMenu } from "./modules/menu";
@@ -14,6 +14,7 @@ import { toArray } from "./utils/general";
 import { initLocale, registerMainWindowLocale, unloadLocale, unregisterMainWindowLocale } from "./utils/locale";
 import { logger } from "./utils/logger";
 import { getPref } from "./utils/prefs";
+import { getLibraryViews } from "./utils/zotero";
 
 async function onStartup() {
   await Promise.all([Zotero.initializationPromise, Zotero.unlockPromise, Zotero.uiReadyPromise]);
@@ -28,31 +29,14 @@ async function onStartup() {
   await checkCompat();
 }
 
-/**
- * Whether Zotero reports library views separately (Zotero 11 after 11.0-beta.6).
- * Before that, and in Zotero 10, onMainWindowLoad fires once per library view.
- */
-function hasLibraryViewHooks(): boolean {
-  return "notifyLibraryViewLoad" in Zotero.Plugins;
-}
-
-function getLibraryViews(win: _ZoteroTypes.MainWindow): LibraryView[] {
-  return (win.ZoteroPane?.libraryViews ?? []) as LibraryView[];
-}
-
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerMainWindowLocale(win);
 
-  if (!hasLibraryViewHooks()) {
-    initRichTextToolBar(win);
-    return;
+  // Replay for views that loaded before the plugin started; Zotero won't re-fire their hooks.
+  for (const libraryView of getLibraryViews(win)) {
+    if (libraryView.loaded)
+      await onLibraryViewLoad(win, libraryView);
   }
-
-  // A window is loaded before any of its library views are created, so the
-  // toolbar belongs to the views reported by onLibraryViewLoad(). Views that
-  // already exist when the plugin is started are picked up here.
-  for (const libraryView of getLibraryViews(win))
-    initRichTextToolBar(win, libraryView);
 }
 
 async function onLibraryViewLoad(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
@@ -60,23 +44,19 @@ async function onLibraryViewLoad(win: _ZoteroTypes.MainWindow, libraryView: Libr
 }
 
 async function onLibraryViewUnload(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
-  unloadRichTextToolBar(win, libraryView);
+  unloadRichTextToolBar(libraryView);
 }
 
 async function onMainWindowUnload(win: _ZoteroTypes.MainWindow): Promise<void> {
-  unloadRichTextToolBar(win);
+  for (const libraryView of getLibraryViews(win))
+    await onLibraryViewUnload(win, libraryView);
   unregisterMainWindowLocale(win);
 }
 
 async function onShutdown() {
   unregisterNotifier();
   ztoolkit.unregisterAll();
-  for (const win of Zotero.getMainWindows()) {
-    // Plugin shutdown does not unload the windows or their library views.
-    for (const libraryView of getLibraryViews(win))
-      unloadRichTextToolBar(win, libraryView);
-    await onMainWindowUnload(win);
-  }
+  await Promise.all(Zotero.getMainWindows().map(onMainWindowUnload));
   closeAllDialogs();
   unloadLocale();
   // Remove addon object
