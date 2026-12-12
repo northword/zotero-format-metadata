@@ -1,4 +1,5 @@
 import type { ReportInfo } from "./modules/reporter";
+import type { LibraryView } from "./modules/rich-text";
 import type { Arrayable } from "./utils/types";
 import { checkCompat } from "./modules/compat";
 import { registerExtraColumns } from "./modules/item-tree";
@@ -27,9 +28,39 @@ async function onStartup() {
   await checkCompat();
 }
 
+/**
+ * Whether Zotero reports library views separately (Zotero 11 after 11.0-beta.6).
+ * Before that, and in Zotero 10, onMainWindowLoad fires once per library view.
+ */
+function hasLibraryViewHooks(): boolean {
+  return "notifyLibraryViewLoad" in Zotero.Plugins;
+}
+
+function getLibraryViews(win: _ZoteroTypes.MainWindow): LibraryView[] {
+  return (win.ZoteroPane?.libraryViews ?? []) as LibraryView[];
+}
+
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerMainWindowLocale(win);
-  initRichTextToolBar(win);
+
+  if (!hasLibraryViewHooks()) {
+    initRichTextToolBar(win);
+    return;
+  }
+
+  // A window is loaded before any of its library views are created, so the
+  // toolbar belongs to the views reported by onLibraryViewLoad(). Views that
+  // already exist when the plugin is started are picked up here.
+  for (const libraryView of getLibraryViews(win))
+    initRichTextToolBar(win, libraryView);
+}
+
+async function onLibraryViewLoad(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
+  initRichTextToolBar(win, libraryView);
+}
+
+async function onLibraryViewUnload(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
+  unloadRichTextToolBar(win, libraryView);
 }
 
 async function onMainWindowUnload(win: _ZoteroTypes.MainWindow): Promise<void> {
@@ -40,7 +71,12 @@ async function onMainWindowUnload(win: _ZoteroTypes.MainWindow): Promise<void> {
 async function onShutdown() {
   unregisterNotifier();
   ztoolkit.unregisterAll();
-  await Promise.all(Zotero.getMainWindows().map(onMainWindowUnload));
+  for (const win of Zotero.getMainWindows()) {
+    // Plugin shutdown does not unload the windows or their library views.
+    for (const libraryView of getLibraryViews(win))
+      unloadRichTextToolBar(win, libraryView);
+    await onMainWindowUnload(win);
+  }
   closeAllDialogs();
   unloadLocale();
   // Remove addon object
@@ -177,6 +213,8 @@ export default {
   onStartup,
   onMainWindowLoad,
   onMainWindowUnload,
+  onLibraryViewLoad,
+  onLibraryViewUnload,
   onShutdown,
   onNotify,
   onPrefsEvent,

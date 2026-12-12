@@ -7,6 +7,15 @@ const TOOLBAR_CLASS = "linter-richtext-toolbar";
 const PREVIEW_ID = "zotero-textarea-preview";
 const BUTTON_ICON_SIZE = 16;
 
+/**
+ * The part of `library-view` that this module needs.
+ * `zotero-types` does not describe the Zotero 11 library view yet.
+ */
+export interface LibraryView {
+  tabID: string;
+  getElement: (id: string) => Element | null;
+}
+
 interface ButtonConfig {
   name: string;
   i18nName: FluentMessageId;
@@ -222,27 +231,39 @@ class RichTextToolBar {
     subtree: true,
   };
 
-  constructor(private window: _ZoteroTypes.MainWindow) {}
+  constructor(
+    private window: _ZoteroTypes.MainWindow,
+    /** Set when the toolbar belongs to one library view (Zotero 11). */
+    private libraryView?: LibraryView,
+  ) {}
+
+  /**
+   * The item pane of our library view, or of the window's active view when the
+   * window has no library-view hooks to tell us which view loaded (Zotero 10).
+   */
+  private get itemPane(): any {
+    return this.libraryView
+      ? this.libraryView.getElement("zotero-item-pane")
+      : this.window.ZoteroPane?.itemPane;
+  }
 
   private get itemPaneHeader(): HTMLElement | null {
-    // @ts-expect-error itemPane has inited so not false, and _itemDetails is not typed
-    return this.window.ZoteroPane?.itemPane?._itemDetails?._header ?? null;
+    return this.itemPane?._itemDetails?._header ?? null;
   }
 
   private get contextPaneHeader(): HTMLElement | null {
-    return ztoolkit.getGlobal("ZoteroContextPane").context?._itemPaneDeck.firstChild?._header;
+    const deck = this.window.ZoteroContextPane?.context?._itemPaneDeck;
+    const panel = this.libraryView
+      ? deck?.querySelector(`[data-tab-id="${this.libraryView.tabID}"]`)
+      : deck?.firstChild;
+    return panel?._header ?? null;
   }
 
   /**
    * @todo title not initialized when richtext class init
    */
   get itemPaneTitleField() {
-    const itemPane = this.window.ZoteroPane?.itemPane;
-    if (!itemPane)
-      return undefined;
-
-    // @ts-expect-error itemPane has _itemDetails
-    return itemPane._itemDetails!.querySelectorAll("editable-text[fieldname='title']")[0];
+    return this.itemPane?._itemDetails?.querySelectorAll("editable-text[fieldname='title']")[0];
   }
 
   /**
@@ -272,14 +293,6 @@ class RichTextToolBar {
 
     this.addObserver(this.itemPaneHeader);
     this.addObserver(this.contextPaneHeader);
-
-    this.window.addEventListener("unload", () => this.clean());
-    Zotero.Plugins.addObserver({
-      shutdown: ({ id }) => {
-        if (id === addon.data.config.addonID)
-          this.clean();
-      },
-    });
   }
 
   addObserver(element?: Element | null): void {
@@ -333,20 +346,27 @@ class RichTextToolBar {
   }
 }
 
-const toolBars = new WeakMap<Window, RichTextToolBar>();
+/**
+ * One toolbar per library view, keyed by the view. Zotero 10 has no
+ * library-view hooks, so there it is keyed by the window, whose main-window
+ * hook fires once per library view there.
+ */
+const toolBars = new WeakMap<Window | LibraryView, RichTextToolBar>();
 
-export function initRichTextToolBar(win: _ZoteroTypes.MainWindow): void {
-  if (toolBars.has(win))
+export function initRichTextToolBar(win: _ZoteroTypes.MainWindow, libraryView?: LibraryView): void {
+  const key = libraryView ?? win;
+  if (toolBars.has(key))
     return;
 
-  const toolBar = new RichTextToolBar(win);
-  toolBars.set(win, toolBar);
+  const toolBar = new RichTextToolBar(win, libraryView);
+  toolBars.set(key, toolBar);
   toolBar.init();
 }
 
-export function unloadRichTextToolBar(win: Window): void {
-  toolBars.get(win)?.clean();
-  toolBars.delete(win);
+export function unloadRichTextToolBar(win: Window, libraryView?: LibraryView): void {
+  const key = libraryView ?? win;
+  toolBars.get(key)?.clean();
+  toolBars.delete(key);
 }
 
 /**
