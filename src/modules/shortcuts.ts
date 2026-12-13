@@ -37,7 +37,7 @@ export function registerShortcuts() {
       return;
     }
 
-    const win = ev.target as Window;
+    const win = ev.currentTarget as Window;
 
     if (data.keyboard.equals(resolveShortcut("subscript"))) {
       addon.hooks.onShortcuts("subscript", win);
