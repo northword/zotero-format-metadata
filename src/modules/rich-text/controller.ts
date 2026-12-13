@@ -28,8 +28,8 @@ export function createRichTextController(win: _ZoteroTypes.MainWindow): RichText
   let observer: MutationObserver | undefined;
   let isToolbarEnabled = false;
   let isPreviewEnabled = false;
-  const toolbar = createToolbar(win);
-  const preview = createPreview(win);
+  const toolbar = createToolbar();
+  const preview = createPreview();
 
   /**
    * Whether the title of this pane holds the focus. The DOM is asked instead of
@@ -46,7 +46,7 @@ export function createRichTextController(win: _ZoteroTypes.MainWindow): RichText
     return !!textarea && isTitleField(textarea);
   }
 
-  /** Close all toolbar and preview - on blur. */
+  /** Close the toolbar and the preview, and forget the field they belong to. */
   function close(): void {
     toolbar.close(root);
     preview.close(root);
@@ -58,12 +58,12 @@ export function createRichTextController(win: _ZoteroTypes.MainWindow): RichText
       if (record.type !== "attributes" || record.attributeName !== "class")
         continue;
 
-      const target = record.target as HTMLElement;
-      const textarea = getTextareaFromTarget(target);
+      const element = record.target as HTMLElement;
+      const textarea = getTextareaFromTarget(element);
       if (!textarea || !isTitleField(textarea))
         continue;
 
-      if (target.classList.contains("focused")) {
+      if (element.classList.contains("focused")) {
         // The blur record of the field focused before is skipped when the focus
         // went to another title of the same pane, so its toolbar and preview are
         // still attached and have to be closed here.

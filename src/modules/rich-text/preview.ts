@@ -1,36 +1,37 @@
 const PREVIEW_CLASS = "linter-richtext-preview";
 
-function checkHTMLorXMLValidity(source: string): string | null {
+/** The first line of the parse error of `source`, or null when it parses. */
+function findHtmlError(source: string): string | null {
   // Should wrap the source with a root tag, because DOMParser
   // will throw error if the xml doesn't have a root tag.
-  const wrapped = `<root>${source}</root>`;
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(wrapped, "application/xml");
+  const doc = new DOMParser().parseFromString(`<root>${source}</root>`, "application/xml");
   const errorNode = doc.querySelector("parsererror");
-  if (errorNode) {
-    /**
-     * Example of errorNode.textContent:
-     *
-     * "XML Parsing Error: mismatched tag. Expected: </sub>.
-     * Location: moz-nullprincipal:{0cfb54c0-6fe2-48bb-963b-db92e9a2ce31}
-     * Line Number 1, Column 115:<root>Enhancing performance of Co/CeO<sub>2</sub> catalyst by Sr doping for catalytic combustion of toluene<sub></root>
-     * ------------------------------------------------------------------------------------------------------------------^"
-     *
-     * We only need the first line of errorDetails.
-     */
-    return errorNode.textContent?.split("\n")[0] || "Unknown parsing error";
-  }
-  return null;
+  if (!errorNode)
+    return null;
+
+  /**
+   * Example of errorNode.textContent:
+   *
+   * "XML Parsing Error: mismatched tag. Expected: </sub>.
+   * Location: moz-nullprincipal:{0cfb54c0-6fe2-48bb-963b-db92e9a2ce31}
+   * Line Number 1, Column 115:<root>Enhancing performance of Co/CeO<sub>2</sub> catalyst by Sr doping for catalytic combustion of toluene<sub></root>
+   * ------------------------------------------------------------------------------------------------------------------^"
+   *
+   * We only need the first line of errorDetails.
+   */
+  return errorNode.textContent?.split("\n")[0] || "Unknown parsing error";
 }
 
-function renderPreview(textarea: HTMLTextAreaElement, win: _ZoteroTypes.MainWindow): void {
+function renderPreview(textarea: HTMLTextAreaElement): void {
   const cell = textarea.parentElement;
   if (!cell)
     return;
 
+  const document = textarea.ownerDocument as Document;
+
   let preview = cell.querySelector<HTMLDivElement>(`.${PREVIEW_CLASS}`);
   if (!preview) {
-    preview = win.document.createElement("div");
+    preview = document.createElement("div");
     preview.className = PREVIEW_CLASS;
     Object.assign(preview.style, {
       border: "1px solid #ccc",
@@ -46,7 +47,7 @@ function renderPreview(textarea: HTMLTextAreaElement, win: _ZoteroTypes.MainWind
   const value = textarea.value;
 
   try {
-    const errorDetails = checkHTMLorXMLValidity(value);
+    const errorDetails = findHtmlError(value);
     if (errorDetails) {
       // We should use textContent instead of innerHTML,
       // because tags in errorDetails will break the preview,
@@ -67,7 +68,7 @@ export interface Preview {
   close: (root: Element | null) => void;
 }
 
-export function createPreview(win: _ZoteroTypes.MainWindow): Preview {
+export function createPreview(): Preview {
   /**
    * `editable-text` reuses its textarea for the next item, so the listeners have
    * to be removed by hand (no AbortController in the sandbox).
@@ -76,12 +77,12 @@ export function createPreview(win: _ZoteroTypes.MainWindow): Preview {
 
   return {
     attach(textarea: HTMLTextAreaElement): void {
-      renderPreview(textarea, win);
+      renderPreview(textarea);
 
       if (listeners.has(textarea))
         return;
 
-      const render = () => renderPreview(textarea, win);
+      const render = () => renderPreview(textarea);
       textarea.addEventListener("focus", render);
       textarea.addEventListener("input", render);
       listeners.set(textarea, render);
