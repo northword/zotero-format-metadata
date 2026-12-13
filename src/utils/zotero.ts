@@ -3,6 +3,9 @@ export interface LibraryView {
   tabID: string;
   loaded: boolean;
   getElement: (id: string) => Element | null;
+  collectionsView: {
+    selectLibrary: (libraryID: number) => Promise<boolean>;
+  };
 }
 
 export function getLibraryViews(win: _ZoteroTypes.MainWindow): LibraryView[] {

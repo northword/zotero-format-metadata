@@ -1,3 +1,4 @@
+import type { LibraryView } from "../../utils/zotero";
 import { getString } from "../../utils/locale";
 import { defineRule } from "./rule-base";
 
@@ -26,7 +27,7 @@ export const NoItemDuplication = defineRule({
         message: getString("rule-no-item-duplication-report-message"),
         action: {
           label: getString("rule-no-item-duplication-report-action"),
-          callback: () => {
+          callback: async () => {
             const mainWindow = Zotero.getMainWindow();
             if (!mainWindow)
               return;
@@ -38,16 +39,25 @@ export const NoItemDuplication = defineRule({
             // Focus the main window
             mainWindow.focus();
 
-            // Focus to item tree view. Zotero 11 renames the library tab ID, so
-            // prefer the API that selects whichever library tab is current.
-            const tabs = mainWindow.Zotero_Tabs as typeof mainWindow.Zotero_Tabs & { selectLibraryTab?: () => void };
-            if (tabs.selectLibraryTab)
+            // Find a loaded library view that can show the item's library, opening
+            // a library tab if the window doesn't have one.
+            const tabs = mainWindow.Zotero_Tabs as typeof mainWindow.Zotero_Tabs & { selectLibraryTab: () => void };
+            const pane = mainWindow.ZoteroPane;
+            let libraryView = pane.getLibraryViewForLibrary(item.libraryID) as LibraryView | null;
+            if (!libraryView?.loaded) {
               tabs.selectLibraryTab();
-            else
-              tabs.select("zotero-pane");
+              libraryView = await pane.waitForLibraryView(tabs.selectedID) as LibraryView | null;
+            }
+            if (!libraryView)
+              return;
+
+            // Switch the library view to the item's library before showing duplicates,
+            // because the selected library tab may be showing another library.
+            tabs.select(libraryView.tabID);
+            await libraryView.collectionsView.selectLibrary(item.libraryID);
 
             // Focus to 'duplicates' collection
-            mainWindow.ZoteroPane.setVirtual(item.libraryID, "duplicates", true, true);
+            pane.setVirtual(item.libraryID, "duplicates", true, true);
           },
         },
       });
