@@ -6,7 +6,7 @@ import { registerExtraColumns } from "./modules/item-tree";
 import { registerMenu } from "./modules/menu";
 import { registerNotifier, unregisterNotifier } from "./modules/notifier";
 import { registerPrefs, registerPrefsScripts } from "./modules/preference";
-import { initRichTextToolBar, setHtmlTag, unloadRichTextToolBar } from "./modules/rich-text";
+import { initRichTextContextPane, initRichTextItemPane, setHtmlTag, unloadRichTextContextPane, unloadRichTextItemPane } from "./modules/rich-text";
 import { Rules } from "./modules/rules";
 import { registerShortcuts } from "./modules/shortcuts";
 import { closeAllDialogs } from "./utils/dialog";
@@ -31,6 +31,7 @@ async function onStartup() {
 
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   registerMainWindowLocale(win);
+  initRichTextContextPane(win);
 
   // Replay for views that loaded before the plugin started; Zotero won't re-fire their hooks.
   for (const libraryView of getLibraryViews(win)) {
@@ -40,16 +41,17 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 }
 
 async function onLibraryViewLoad(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
-  initRichTextToolBar(win, libraryView);
+  initRichTextItemPane(win, libraryView);
 }
 
 async function onLibraryViewUnload(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): Promise<void> {
-  unloadRichTextToolBar(libraryView);
+  unloadRichTextItemPane(libraryView);
 }
 
 async function onMainWindowUnload(win: _ZoteroTypes.MainWindow): Promise<void> {
   for (const libraryView of getLibraryViews(win))
     await onLibraryViewUnload(win, libraryView);
+  unloadRichTextContextPane(win);
   unregisterMainWindowLocale(win);
 }
 

@@ -5,7 +5,7 @@ import { getPref } from "../utils/prefs";
 import { removeHtmlTag } from "../utils/str";
 
 const TOOLBAR_CLASS = "linter-richtext-toolbar";
-const PREVIEW_ID = "zotero-textarea-preview";
+const PREVIEW_CLASS = "linter-richtext-preview";
 const BUTTON_ICON_SIZE = 16;
 
 interface ButtonConfig {
@@ -54,15 +54,82 @@ const BUTTONS: ButtonConfig[] = [
   },
 ];
 
+function getTextareaFromTarget(target: HTMLElement): HTMLTextAreaElement | null {
+  if (target.nodeName === "editable-text")
+    return target.querySelector("textarea");
+  if (target.nodeName === "textarea")
+    return target as HTMLTextAreaElement;
+  return null;
+}
+
+/**
+ * In Zotero 11 the title is editable in two places: the header title
+ * (`item-pane-header .title`) and the `Title` row of the info section
+ * (`info-box` renders every field as a `.meta-row`). Rich text only applies to
+ * the title, so the other fields of the info section must stay untouched.
+ */
+function isTitleField(textarea: HTMLTextAreaElement): boolean {
+  const editable = textarea.closest("editable-text");
+  if (!editable)
+    return false;
+
+  if (editable.closest("item-pane-header"))
+    return true;
+
+  const fieldName = editable.getAttribute("fieldname");
+  return !!fieldName && Zotero.ItemFields.isFieldOfBase(fieldName, "title");
+}
+
+/**
+ * The toolbar goes above the field it belongs to, and starts at the left edge of
+ * the field: the info section lays a field out as a `.meta-row` grid (label cell
+ * + value cell), so the toolbar has to live in the value cell and get a line of
+ * its own there, otherwise it sits at the left of the text or over the label.
+ */
+interface ToolbarTarget {
+  container: HTMLElement;
+  anchor: HTMLElement;
+  /** Whether the toolbar must be given a line of its own inside a flex cell. */
+  wrap: boolean;
+}
+
+function getToolbarTarget(textarea: HTMLTextAreaElement): ToolbarTarget | null {
+  const editable = textarea.closest("editable-text") as HTMLElement | null;
+  if (!editable)
+    return null;
+
+  // Info section: the value cell (`.meta-data`) already starts where the
+  // textarea starts, the toolbar just needs a full line above it.
+  const cell = editable.parentElement as HTMLElement | null;
+  if (cell && editable.closest(".meta-row"))
+    return { container: cell, anchor: editable, wrap: true };
+
+  // Header title: the title block has no label, the toolbar goes above it.
+  const title = editable.closest(".title") as HTMLElement | null;
+  const titleContainer = title?.parentElement as HTMLElement | undefined;
+  if (title && titleContainer)
+    return { container: titleContainer, anchor: title, wrap: false };
+
+  return null;
+}
+
 /** -------------------- BUTTON MODULE -------------------- */
 class ButtonManager {
+  private toolbars = new Set<HTMLDivElement>();
+  /** Value cells whose flex line the toolbar was wrapped on, restored on close. */
+  private wrappedCells = new Set<HTMLElement>();
+
   constructor(private window: Window) {}
 
   createToolbar(): HTMLDivElement {
     const document = this.window.document;
     const toolbarDiv = document.createElement("div");
     toolbarDiv.className = TOOLBAR_CLASS;
-    toolbarDiv.style.display = "flex";
+    Object.assign(toolbarDiv.style, {
+      display: "flex",
+      alignItems: "center",
+      boxSizing: "border-box",
+    });
 
     BUTTONS.forEach((btn) => {
       const button = this.createToolbarButton(btn);
@@ -106,26 +173,48 @@ class ButtonManager {
   }
 
   attachToolbar(textarea: HTMLTextAreaElement): void {
-    if (this.window.document?.querySelector(`.${TOOLBAR_CLASS}`))
+    const target = getToolbarTarget(textarea);
+    if (!target || target.container.querySelector(`.${TOOLBAR_CLASS}`))
       return;
 
+    const { container, anchor, wrap } = target;
     const bar = this.createToolbar();
-    textarea.parentElement?.parentElement?.insertBefore(bar, textarea.parentElement);
+    bar.style.width = "100%";
+
+    // A value cell is a flex line holding the textarea (and its menu button),
+    // wrap it so the toolbar takes the first line on its own, aligned with the
+    // textarea below.
+    if (wrap) {
+      bar.style.flex = "0 0 100%";
+      container.style.flexWrap = "wrap";
+      this.wrappedCells.add(container);
+    }
+
+    container.insertBefore(bar, anchor);
+    this.toolbars.add(bar);
   }
 
   close(): void {
-    this.window.document.querySelectorAll(`.${TOOLBAR_CLASS}`).forEach((el: Element) => el.remove());
+    this.toolbars.forEach(toolbar => toolbar.remove());
+    this.toolbars.clear();
+
+    this.wrappedCells.forEach(cell => cell.style.removeProperty("flex-wrap"));
+    this.wrappedCells.clear();
   }
 }
 
 /** -------------------- PREVIEW MODULE -------------------- */
 class PreviewManager {
   private listeners = new Map<HTMLTextAreaElement, { focus: () => void; input: () => void }>();
+  private previews = new Set<HTMLDivElement>();
 
   constructor(private window: Window) {}
 
   attachPreview(textarea: HTMLTextAreaElement): void {
     this.updatePreview(textarea);
+
+    if (this.listeners.has(textarea))
+      return;
 
     const focusListener = () => this.updatePreview(textarea);
     const inputListener = () => this.updatePreview(textarea);
@@ -137,10 +226,10 @@ class PreviewManager {
   }
 
   private ensurePreview(textarea: HTMLTextAreaElement): HTMLDivElement {
-    let preview = textarea.parentElement?.querySelector<HTMLDivElement>(`#${PREVIEW_ID}`);
+    let preview = textarea.parentElement?.querySelector<HTMLDivElement>(`.${PREVIEW_CLASS}`);
     if (!preview && textarea.parentElement) {
       preview = this.window.document.createElement("div");
-      preview.id = PREVIEW_ID;
+      preview.className = PREVIEW_CLASS;
       Object.assign(preview.style, {
         border: "1px solid #ccc",
         padding: "6px",
@@ -150,6 +239,7 @@ class PreviewManager {
         borderRadius: "5px",
       });
       textarea.parentElement.appendChild(preview);
+      this.previews.add(preview);
     }
     return preview!;
   }
@@ -197,9 +287,8 @@ class PreviewManager {
   }
 
   close(): void {
-    this.window.document
-      .querySelectorAll(`#${PREVIEW_ID}`)
-      .forEach((el: Element) => el.remove());
+    this.previews.forEach(preview => preview.remove());
+    this.previews.clear();
 
     this.listeners.forEach((listener, textarea) => {
       textarea.removeEventListener("focus", listener.focus);
@@ -210,11 +299,12 @@ class PreviewManager {
   }
 }
 
-/** -------------------- MAIN CLASS -------------------- */
-class RichTextToolBar {
+/** -------------------- CONTROLLER -------------------- */
+class RichTextController {
   private observer?: MutationObserver;
   private buttonManager?: ButtonManager;
   private previewManager?: PreviewManager;
+  private attached = new Set<HTMLTextAreaElement>();
 
   private mutationOptions: MutationObserverInit = {
     childList: true,
@@ -223,40 +313,9 @@ class RichTextToolBar {
     subtree: true,
   };
 
-  constructor(
-    private window: _ZoteroTypes.MainWindow,
-    private libraryView: LibraryView,
-  ) {}
+  constructor(private window: _ZoteroTypes.MainWindow) {}
 
-  private get itemPane(): any {
-    return this.libraryView.getElement("zotero-item-pane");
-  }
-
-  private get itemPaneHeader(): HTMLElement | null {
-    return this.itemPane?._itemDetails?._header ?? null;
-  }
-
-  private get contextPaneHeader(): HTMLElement | null {
-    const deck = this.window.ZoteroContextPane?.context?._itemPaneDeck;
-    const panel = deck?.querySelector(`[data-tab-id="${this.libraryView.tabID}"]`);
-    return panel?._header ?? null;
-  }
-
-  /**
-   * @todo title not initialized when richtext class init
-   */
-  get itemPaneTitleField() {
-    return this.itemPane?._itemDetails?.querySelectorAll("editable-text[fieldname='title']")[0];
-  }
-
-  /**
-   * @todo title in context pane not initialized when richtext class init
-   */
-  get contextPaneTitleField() {
-    return this.window.document.querySelectorAll("#itembox-field-value-title")[1];
-  }
-
-  init(): void {
+  setup(): void {
     const isEnableToolBar = getPref("richtext.toolBar");
     const isEnablePreview = getPref("richtext.preview");
 
@@ -273,15 +332,12 @@ class RichTextToolBar {
     // So we define it here, it actually in window, but miss types.
     const MutationObserver = (this.window as unknown as Window & typeof globalThis).MutationObserver;
     this.observer = new MutationObserver(this.onMutations.bind(this));
-
-    this.addObserver(this.itemPaneHeader);
-    this.addObserver(this.contextPaneHeader);
   }
 
-  addObserver(element?: Element | null): void {
-    if (!element)
+  observe(element?: Element | null): void {
+    if (!element || !this.observer)
       return;
-    this.observer?.observe(element, this.mutationOptions);
+    this.observer.observe(element, this.mutationOptions);
   }
 
   private onMutations(records: MutationRecord[]): void {
@@ -290,59 +346,98 @@ class RichTextToolBar {
         continue;
 
       const target = record.target as HTMLElement;
-      const textarea = this.getTextareaFromTarget(target);
-      if (!textarea)
+      const textarea = getTextareaFromTarget(target);
+      if (!textarea || !isTitleField(textarea))
         continue;
 
       if (target.classList.contains("focused")) {
+        this.attached.add(textarea);
         this.buttonManager?.attachToolbar(textarea);
         this.previewManager?.attachPreview(textarea);
       }
-      else if (target.className === "") {
-        this.close();
+      // Only close the toolbar and preview when no title field keeps the focus,
+      // the observer watches a whole item details element, not a single field.
+      else if (this.attached.delete(textarea)) {
+        const stillFocused = [...this.attached]
+          .some(item => item.closest("editable-text")?.classList.contains("focused"));
+        if (!stillFocused)
+          this.close();
       }
     }
   }
 
-  private getTextareaFromTarget(target: HTMLElement): HTMLTextAreaElement | null {
-    if (target.nodeName === "editable-text")
-      return target.querySelector("textarea");
-    if (target.nodeName === "textarea")
-      return target as HTMLTextAreaElement;
-    return null;
-  }
-
-  /**
-   * Close all toolbar and preview - on blur
-   */
+  /** Close all toolbar and preview - on blur. */
   close(): void {
     this.buttonManager?.close();
     this.previewManager?.close();
   }
 
-  /**
-   * Clean up - on plugin shundown
-   */
+  /** Clean up - on plugin shutdown. */
   clean(): void {
     this.observer?.disconnect();
+    this.attached.clear();
     this.close();
   }
 }
 
-const toolBars = new WeakMap<LibraryView, RichTextToolBar>();
+const toolBars = new WeakMap<LibraryView, RichTextController>();
+const contextPanes = new WeakMap<_ZoteroTypes.MainWindow, RichTextController>();
 
-export function initRichTextToolBar(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): void {
-  if (toolBars.has(libraryView))
+/**
+ * Register a controller for `key`, deduping via `registry`. On setup failure the
+ * entry is removed so a later hook can retry. `getTarget` supplies the element the
+ * controller observes — the only per-call-site difference.
+ */
+function register<K extends object>(
+  registry: WeakMap<K, RichTextController>,
+  key: K,
+  win: _ZoteroTypes.MainWindow,
+  getTarget: () => Element | null | undefined,
+): void {
+  if (registry.has(key))
     return;
 
-  const toolBar = new RichTextToolBar(win, libraryView);
-  toolBars.set(libraryView, toolBar);
-  toolBar.init();
+  const controller = new RichTextController(win);
+  registry.set(key, controller);
+  try {
+    controller.setup();
+    controller.observe(getTarget());
+  }
+  catch (error) {
+    registry.delete(key);
+    throw error;
+  }
 }
 
-export function unloadRichTextToolBar(libraryView: LibraryView): void {
-  toolBars.get(libraryView)?.clean();
-  toolBars.delete(libraryView);
+function unregister<K extends object>(
+  registry: WeakMap<K, RichTextController>,
+  key: K,
+): void {
+  registry.get(key)?.clean();
+  registry.delete(key);
+}
+
+export function initRichTextItemPane(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): void {
+  register(toolBars, libraryView, win, () => {
+    const itemPane = libraryView.getElement("zotero-item-pane") as any;
+    // Observe the whole item details, the title is editable in the header and
+    // in the info section, the latter lives next to the header.
+    return itemPane?._itemDetails;
+  });
+}
+
+export function unloadRichTextItemPane(libraryView: LibraryView): void {
+  unregister(toolBars, libraryView);
+}
+
+export function initRichTextContextPane(win: _ZoteroTypes.MainWindow): void {
+  register(contextPanes, win, win, () => {
+    return win.ZoteroContextPane?.context?._itemPaneDeck as Element | null;
+  });
+}
+
+export function unloadRichTextContextPane(win: _ZoteroTypes.MainWindow): void {
+  unregister(contextPanes, win);
 }
 
 /**
