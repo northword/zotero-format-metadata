@@ -1,4 +1,5 @@
 import type { FluentMessageId } from "../../typings/i10n";
+import type { LibraryView } from "../utils/zotero";
 import { getString } from "../utils/locale";
 import { getPref } from "../utils/prefs";
 import { removeHtmlTag } from "../utils/str";
@@ -98,7 +99,7 @@ class ButtonManager {
     button.addEventListener("mousedown", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      addon.hooks.onShortcuts(btn.hookName);
+      addon.hooks.onShortcuts(btn.hookName, this.window);
     });
 
     return button;
@@ -210,7 +211,7 @@ class PreviewManager {
 }
 
 /** -------------------- MAIN CLASS -------------------- */
-export class RichTextToolBar {
+class RichTextToolBar {
   private observer?: MutationObserver;
   private buttonManager?: ButtonManager;
   private previewManager?: PreviewManager;
@@ -222,27 +223,30 @@ export class RichTextToolBar {
     subtree: true,
   };
 
-  constructor(private window: Window) {}
+  constructor(
+    private window: _ZoteroTypes.MainWindow,
+    private libraryView: LibraryView,
+  ) {}
 
-  private get itemPaneHeader(): HTMLElement {
-    // @ts-expect-error itemPane has inited so not false
-    return Zotero.getActiveZoteroPane().itemPane._itemDetails._header;
+  private get itemPane(): any {
+    return this.libraryView.getElement("zotero-item-pane");
+  }
+
+  private get itemPaneHeader(): HTMLElement | null {
+    return this.itemPane?._itemDetails?._header ?? null;
   }
 
   private get contextPaneHeader(): HTMLElement | null {
-    return ztoolkit.getGlobal("ZoteroContextPane").context?._itemPaneDeck.firstChild?._header;
+    const deck = this.window.ZoteroContextPane?.context?._itemPaneDeck;
+    const panel = deck?.querySelector(`[data-tab-id="${this.libraryView.tabID}"]`);
+    return panel?._header ?? null;
   }
 
   /**
    * @todo title not initialized when richtext class init
    */
   get itemPaneTitleField() {
-    const itemPane = Zotero.getActiveZoteroPane()?.itemPane;
-    if (!itemPane)
-      return undefined;
-
-    // @ts-expect-error itemPane has _itemDetails
-    return itemPane._itemDetails!.querySelectorAll("editable-text[fieldname='title']")[0];
+    return this.itemPane?._itemDetails?.querySelectorAll("editable-text[fieldname='title']")[0];
   }
 
   /**
@@ -267,19 +271,11 @@ export class RichTextToolBar {
 
     // MutationObserver not a global object in Zotero's plugin sandbox,
     // So we define it here, it actually in window, but miss types.
-    const MutationObserver = (this.window as Window & typeof globalThis).MutationObserver;
+    const MutationObserver = (this.window as unknown as Window & typeof globalThis).MutationObserver;
     this.observer = new MutationObserver(this.onMutations.bind(this));
 
     this.addObserver(this.itemPaneHeader);
     this.addObserver(this.contextPaneHeader);
-
-    this.window.addEventListener("unload", () => this.clean());
-    Zotero.Plugins.addObserver({
-      shutdown: ({ id }) => {
-        if (id === addon.data.config.addonID)
-          this.clean();
-      },
-    });
   }
 
   addObserver(element?: Element | null): void {
@@ -333,14 +329,30 @@ export class RichTextToolBar {
   }
 }
 
+const toolBars = new WeakMap<LibraryView, RichTextToolBar>();
+
+export function initRichTextToolBar(win: _ZoteroTypes.MainWindow, libraryView: LibraryView): void {
+  if (toolBars.has(libraryView))
+    return;
+
+  const toolBar = new RichTextToolBar(win, libraryView);
+  toolBars.set(libraryView, toolBar);
+  toolBar.init();
+}
+
+export function unloadRichTextToolBar(libraryView: LibraryView): void {
+  toolBars.get(libraryView)?.clean();
+  toolBars.delete(libraryView);
+}
+
 /**
  * Get the selected text and replace it with text with or without HTML tags depending on the operation.
  * @param tag sub | sup | b | i
  *
  * @see https://stackoverflow.com/questions/31036076/how-to-replace-selected-text-in-a-textarea-with-javascript
  */
-export function setHtmlTag(tag: string, attribute?: string, value?: string): void {
-  const textarea = Zotero.getMainWindow().document.activeElement as HTMLTextAreaElement;
+export function setHtmlTag(tag: string, win: Window, attribute?: string, value?: string): void {
+  const textarea = win.document.activeElement as HTMLTextAreaElement;
   if (!textarea || textarea.selectionStart == null || textarea.selectionEnd == null)
     return;
 
@@ -359,7 +371,7 @@ export function setHtmlTag(tag: string, attribute?: string, value?: string): voi
 
   // Dispatch input event to trigger any listeners
   // Zotero not expose Event as global vars, so we define it here
-  const Event = Zotero.getMainWindow().Event;
+  const Event = win.Event;
   const inputEvent = new Event("input", { bubbles: true });
   textarea.dispatchEvent(inputEvent);
 
