@@ -1,7 +1,7 @@
 {
   "name": "zotero-format-metadata",
   "type": "module",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "packageManager": "pnpm@12.25.1",
   "description": "An addon for Zotero to format item metadata.",
   "config": {
