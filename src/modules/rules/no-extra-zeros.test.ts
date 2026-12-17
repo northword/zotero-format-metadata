@@ -39,6 +39,11 @@ describe("removeLeadingZerosFromPages", () => {
     expect(removeLeadingZerosFromPages("04026194")).toBe("04026194");
   });
 
+  it("should preserve alphanumeric article numbers", () => {
+    expect(removeLeadingZerosFromPages("S000123")).toBe("S000123");
+    expect(removeLeadingZerosFromPages("e0111")).toBe("e0111");
+  });
+
   it("should remove leading zeros from short page numbers", () => {
     expect(removeLeadingZerosFromPages("012")).toBe("12");
     expect(removeLeadingZerosFromPages("001")).toBe("1");
