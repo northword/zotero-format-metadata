@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   removeLeadingZeros,
+  removeLeadingZerosFromPages,
 } from "./no-extra-zeros";
 
 describe("removeLeadingZeros", () => {
@@ -24,5 +25,24 @@ describe("removeLeadingZeros", () => {
   it("should handle mixed text and numbers", () => {
     expect(removeLeadingZeros("Vol. 0012")).toBe("Vol. 12");
     expect(removeLeadingZeros("p.0007")).toBe("p.7");
+  });
+
+  it("should not treat an inner zero as a leading zero in page ranges", () => {
+    expect(removeLeadingZeros("430-441")).toBe("430-441");
+    expect(removeLeadingZeros("50-80")).toBe("50-80");
+  });
+});
+
+describe("removeLeadingZerosFromPages", () => {
+  it("should preserve article numbers with leading zeros", () => {
+    expect(removeLeadingZerosFromPages("03121004")).toBe("03121004");
+    expect(removeLeadingZerosFromPages("04026194")).toBe("04026194");
+  });
+
+  it("should remove leading zeros from page ranges", () => {
+    expect(removeLeadingZerosFromPages("0-20")).toBe("1-20");
+    expect(removeLeadingZerosFromPages("0012-0020")).toBe("12-20");
+    expect(removeLeadingZerosFromPages("430-441")).toBe("430-441");
+    expect(removeLeadingZerosFromPages("50-80")).toBe("50-80");
   });
 });
