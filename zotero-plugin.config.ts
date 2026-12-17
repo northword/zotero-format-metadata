@@ -98,6 +98,16 @@ export default defineConfig({
             },
           },
         },
+        {
+          version: "4.0.8",
+          update_link: "https://github.com/northword/zotero-format-metadata/releases/download/v4.0.8/linter-for-zotero.xpi",
+          applications: {
+            zotero: {
+              strict_min_version: "10.0",
+              strict_max_version: "10.999",
+            },
+          },
+        },
       ],
     },
     hooks: {
