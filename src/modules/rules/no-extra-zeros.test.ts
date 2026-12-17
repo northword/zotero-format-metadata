@@ -39,6 +39,11 @@ describe("removeLeadingZerosFromPages", () => {
     expect(removeLeadingZerosFromPages("04026194")).toBe("04026194");
   });
 
+  it("should remove leading zeros from short page numbers", () => {
+    expect(removeLeadingZerosFromPages("012")).toBe("12");
+    expect(removeLeadingZerosFromPages("001")).toBe("1");
+  });
+
   it("should remove leading zeros from page ranges", () => {
     expect(removeLeadingZerosFromPages("0-20")).toBe("1-20");
     expect(removeLeadingZerosFromPages("0012-0020")).toBe("12-20");

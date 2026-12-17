@@ -1,3 +1,4 @@
+import { isArticleNumber } from "../../utils/pages";
 import { defineRule } from "./rule-base";
 
 export const CorrectPagesRange = defineRule({
@@ -28,7 +29,7 @@ export function shouldApply(pages: string) {
   if (
     isPagesRange(pages)
     || isNumberLike(pages)
-    || pages.length > 3
+    || isArticleNumber(pages)
   ) {
     return false;
   }

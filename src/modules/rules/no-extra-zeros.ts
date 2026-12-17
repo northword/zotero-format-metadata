@@ -1,3 +1,4 @@
+import { isArticleNumber } from "../../utils/pages";
 import { defineRule } from "./rule-base";
 
 export function removeLeadingZeros(input: string): string {
@@ -7,8 +8,8 @@ export function removeLeadingZeros(input: string): string {
 }
 
 export function removeLeadingZerosFromPages(input: string): string {
-  // A single value in pages may be an article number whose leading zeros are significant.
-  if (/^\d+$/.test(input.trim()))
+  // Do not strip leading zeros from article numbers, where they are significant.
+  if (isArticleNumber(input.trim()))
     return input;
   return removeLeadingZeros(input);
 }
