@@ -1,4 +1,4 @@
-import { assert } from "chai";
+import { assert } from "zotero-plugin-scaffold/test";
 import { config } from "../../package.json";
 
 const REPORTER_CONTAINER_ID = "reporter-container";
@@ -165,7 +165,7 @@ describe("reporter dialog", function () {
   it("should grow with the content until it reaches the max height", async function () {
     const addon = await waitForAddon();
     const maxHeight = Number.parseFloat(
-      getReporterWindow()!.getComputedStyle(getReporterWindow()!.document.body).maxHeight,
+      getReporterWindow()!.getComputedStyle(getReporterWindow()!.document.body)!.maxHeight,
     );
     assert.isAbove(maxHeight, 0, "the dialog should cap its content height");
 
@@ -223,13 +223,13 @@ describe("reporter dialog", function () {
     // A second, horizontal scroll bar shows up as a dark strip along the
     // bottom edge of the window.
     const body = win.document.body;
-    assert.equal(win.getComputedStyle(body).overflowX, "hidden", "the window must not scroll sideways");
+    assert.equal(win.getComputedStyle(body)?.overflowX, "hidden", "the window must not scroll sideways");
     assert.isAtMost(body.scrollWidth, body.clientWidth + 1, "the content must not overflow sideways");
 
     // Whatever the content does not cover has to keep the dialog palette
     // instead of the dark default of the preferred colour scheme.
     assert.notEqual(
-      win.getComputedStyle(win.document.documentElement).backgroundColor,
+      win.getComputedStyle(win.document.documentElement)?.backgroundColor,
       "rgba(0, 0, 0, 0)",
       "the canvas must be painted with the dialog palette",
     );
