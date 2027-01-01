@@ -8,6 +8,12 @@ describe("isIndexingLabel", () => {
     expect(isIndexingLabel("sci")).toBe(true);
   });
 
+  it("should match SCI partition labels", () => {
+    expect(isIndexingLabel("SCI一区")).toBe(true);
+    expect(isIndexingLabel("SCI 2区")).toBe(true);
+    expect(isIndexingLabel("SCI Q1")).toBe(true);
+  });
+
   it("should not match valid series names containing SCI or EI", () => {
     expect(isIndexingLabel("Lecture Notes in Computer Science")).toBe(false);
     expect(isIndexingLabel("Discipline and Practice")).toBe(false);

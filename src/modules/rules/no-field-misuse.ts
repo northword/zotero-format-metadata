@@ -98,7 +98,10 @@ export const NoFieldMisuse = defineRule({
 });
 
 export function isIndexingLabel(str: string): boolean {
-  return /^(?:EI|SCI)$/i.test(str.trim());
+  const value = str.trim();
+  // Some plugins store indexing labels or SCI partitions in series fields, e.g. `SCI一区`.
+  // Match SCI as a standalone token so valid series names like `Computer Science` are preserved.
+  return /^EI$/i.test(value) || /\bSCI\b/i.test(value);
 }
 
 function hasEmoji(str: string): boolean {
