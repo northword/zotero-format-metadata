@@ -14,7 +14,9 @@ export function setHtmlTag(tag: string, win: Window, attribute?: string, value?:
   const { selectionStart: start, selectionEnd: end, value: text } = textarea;
   const selected = text.slice(start, end);
 
-  const attributeText = attribute ? ` ${attribute}="${value}"` : "";
+  const attributeText = attribute
+    ? ` ${attribute}="${value}"`
+    : "";
   const selectedText = selected.startsWith(`<${tag}`)
     ? removeHtmlTag(selected)
     : `<${tag}${attributeText}>${selected}</${tag}>`;

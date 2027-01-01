@@ -48,7 +48,7 @@ const KNOWN_SYMBOLS: {
   },
 ];
 
-export const ToolCreatorsExt = defineRule<CreatorExtOptions> ({
+export const ToolCreatorsExt = defineRule<CreatorExtOptions>({
   id: "tool-creators-ext",
   scope: "field",
   targetItemField: "creators",
@@ -106,8 +106,7 @@ export const ToolCreatorsExt = defineRule<CreatorExtOptions> ({
             value: mark.label,
             innerHTML: mark.label,
           },
-        }),
-        ),
+        })),
       })
       .addSetting("国籍：", "country", {
         tag: "input",

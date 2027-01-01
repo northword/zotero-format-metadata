@@ -185,11 +185,11 @@ export interface RuleForAttachment<Option = object> extends RuleBase<Option> {
   scope: "attachment";
 }
 
-export type Rule<Option = object>
-  = | RuleForRegularItemScopeItem<Option>
-    | RuleForRegularScopeField<Option>
-    | RuleForTag<Option>
-    | RuleForAttachment<Option>;
+export type Rule<Option = object> =
+  | RuleForRegularItemScopeItem<Option>
+  | RuleForRegularScopeField<Option>
+  | RuleForTag<Option>
+  | RuleForAttachment<Option>;
 
 // We overide id's type to string, so that
 // we can supress type error when add new rule.

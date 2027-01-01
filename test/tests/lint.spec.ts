@@ -57,7 +57,9 @@ describe("lint in the plugin sandbox", function () {
     item.setField("volume", "36");
     item.setField("issue", "12");
     item.setField("pages", "e29747");
-    item.setCreators([{ firstName: "Ygan", lastName: "Kong", creatorType: "author" }]);
+    item.setCreators([
+      { firstName: "Ygan", lastName: "Kong", creatorType: "author" },
+    ]);
     await item.saveTx();
   });
 

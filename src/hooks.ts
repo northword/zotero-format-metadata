@@ -176,8 +176,7 @@ async function onLintInBatch(
   const rules = toArray(ruleIDs).map(id =>
     id === "standard"
       ? Rules.getEnabledStandard()
-      : Rules.getByID(id)!,
-  ).flat();
+      : Rules.getByID(id)!).flat();
 
   if (rules.length === 0 || items.length === 0)
     return [];

@@ -117,7 +117,9 @@ function getToolbarTarget(textarea: HTMLTextAreaElement): ToolbarTarget | null {
 
   // Info section: the value cell (`.meta-data`) already starts where the
   // textarea starts, the toolbar just needs a full line above it.
-  const cell = editable.closest(".meta-row") ? editable.parentElement as HTMLElement | null : null;
+  const cell = editable.closest(".meta-row")
+    ? editable.parentElement as HTMLElement | null
+    : null;
   if (cell)
     return { container: cell, anchor: editable, wrap: true };
 
