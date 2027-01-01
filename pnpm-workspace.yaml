@@ -6,7 +6,7 @@ minimumReleaseAgeExclude:
   - zotero-plugin-toolkit
   - zotero-types
   - "@zotero-plugin/*"
-  - zotero-plugin-scaffold@1.0.0-beta.1
+  - zotero-plugin-scaffold@1.0.0-beta.4
 
 trustPolicy: no-downgrade
 trustPolicyExclude:

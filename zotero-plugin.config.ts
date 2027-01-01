@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { env } from "node:process";
 import { defineConfig } from "zotero-plugin-scaffold";
-import { fse } from "zotero-plugin-scaffold/vendor";
 import pkg from "./package.json";
 
 export default defineConfig({
@@ -98,6 +97,16 @@ export default defineConfig({
             },
           },
         },
+        {
+          version: "4.0.8",
+          update_link: "https://github.com/northword/zotero-format-metadata/releases/download/v4.0.8/linter-for-zotero.xpi",
+          applications: {
+            zotero: {
+              strict_min_version: "10.0",
+              strict_max_version: "10.999",
+            },
+          },
+        },
       ],
     },
     hooks: {
@@ -117,7 +126,7 @@ export default defineConfig({
           | ${Rules.getAll().map(r => `"${r.id}"`).join("\n  | ")}
         `.replaceAll(" ".repeat(8), "");
 
-        fse.outputFileSync("typings/rules.d.ts", dts);
+        writeFileSync("typings/rules.d.ts", dts);
       },
       "build:done": ({ config }) => {
         // The license must be shipped in the .xpi, not only in the repository

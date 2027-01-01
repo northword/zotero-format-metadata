@@ -46,8 +46,7 @@ export const NoFieldMisuse = defineRule({
         case "seriesTitle":
           if (
             hasEmoji(value)
-            || value === "EI"
-            || /SCI/i.test(value)
+            || isIndexingLabel(value)
           ) {
             cleaned = "";
           }
@@ -97,6 +96,13 @@ export const NoFieldMisuse = defineRule({
     }
   },
 });
+
+export function isIndexingLabel(str: string): boolean {
+  const value = str.trim();
+  // Some plugins store indexing labels or SCI partitions in series fields, e.g. `SCI 一区`.
+  // Match SCI as a standalone token so valid series names like `Computer Science` are preserved.
+  return /^EI$/i.test(value) || /\bSCI\b/i.test(value);
+}
 
 function hasEmoji(str: string): boolean {
   return !!str.match(/\p{Extended_Pictographic}/u);

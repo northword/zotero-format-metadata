@@ -35,3 +35,6 @@
 
 ## 260805, https://github.com/JabRef/abbrv.jabref.org/pull/222
 "Transactions of Nonferrous Metals Society of China","Trans. Nonferrous Met. Soc. China"
+
+## 261217, UBC, keep `and` in name, https://github.com/northword/zotero-format-metadata/issues/471
+"Journal of Construction Engineering and Management","J. Constr. Eng. Manage."

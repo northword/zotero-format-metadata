@@ -6,7 +6,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 "Linter for Zotero" (package name `zotero-format-metadata`) is a Zotero plugin that validates and formats item metadata. It is built on the [zotero-plugin-template](https://github.com/windingwind/zotero-plugin-template) and [zotero-plugin-scaffold](https://github.com/northword/zotero-plugin-scaffold) toolchain, and bundled with esbuild into an ESM script loaded by Zotero (a Firefox/Gecko `firefox115` runtime — not Node).
 
-Target: Zotero 8 & 9. Package manager: **pnpm** (v11). Node v22+ required for development.
+Target: Zotero 11. Package manager: **pnpm** (v11). Node v22+ required for development.
 
 ## Commands
 
