@@ -13,6 +13,11 @@ describe("isArticleNumber", () => {
     expect(isArticleNumber("e01")).toBe(true);
   });
 
+  it("should treat dotted alphanumeric values as article numbers", () => {
+    expect(isArticleNumber("e25.00174")).toBe(true);
+    expect(isArticleNumber("S000123.001")).toBe(true);
+  });
+
   it("should not treat short page numbers as article numbers", () => {
     expect(isArticleNumber("012")).toBe(false);
     expect(isArticleNumber("123")).toBe(false);
