@@ -46,8 +46,7 @@ export const NoFieldMisuse = defineRule({
         case "seriesTitle":
           if (
             hasEmoji(value)
-            || value === "EI"
-            || /SCI/i.test(value)
+            || isIndexingLabel(value)
           ) {
             cleaned = "";
           }
@@ -97,6 +96,10 @@ export const NoFieldMisuse = defineRule({
     }
   },
 });
+
+export function isIndexingLabel(str: string): boolean {
+  return /^(?:EI|SCI)$/i.test(str.trim());
+}
 
 function hasEmoji(str: string): boolean {
   return !!str.match(/\p{Extended_Pictographic}/u);
