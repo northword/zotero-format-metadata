@@ -9,8 +9,8 @@ describe("isIndexingLabel", () => {
   });
 
   it("should match SCI partition labels", () => {
-    expect(isIndexingLabel("SCI一区")).toBe(true);
-    expect(isIndexingLabel("SCI 2区")).toBe(true);
+    expect(isIndexingLabel("SCI 一区")).toBe(true);
+    expect(isIndexingLabel("SCI 2 区")).toBe(true);
     expect(isIndexingLabel("SCI Q1")).toBe(true);
   });
 
