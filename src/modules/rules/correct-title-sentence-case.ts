@@ -6,7 +6,7 @@ import { defineRule } from "./rule-base";
 
 /** =============================  Special Words Begin  ============================= */
 
-/* eslint-disable antfu/consistent-list-newline  -- We expect to customize the line breaks of these arrays. */
+/* eslint-disable antfu/consistent-list-newline, style/list-style  -- We expect to customize the line breaks of these arrays. */
 export const chemElements = [
   "H", "He",
   "Li", "Be", "B", "C", "N", "O", "F", "Ne",
@@ -97,7 +97,7 @@ const worldCities = [
   "Cape Town", "Johannesburg", // South Africa
 ];
 
-/* eslint-enable antfu/consistent-list-newline */
+/* eslint-enable antfu/consistent-list-newline, style/list-style */
 
 const contriesAndCities = [
   ...contryJson.flatMap(c => Object.values(c)).filter(v => v !== null) as string[],

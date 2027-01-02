@@ -28,6 +28,11 @@ export default antfu(
     ],
   },
   {
+    rules: {
+      "antfu/reasonable-newline": "off",
+    },
+  },
+  {
     files: ["**/*.xhtml"],
     languageOptions: {
       parser: format.parserPlain,

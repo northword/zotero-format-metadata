@@ -47,7 +47,7 @@
     "zotero-plugin-toolkit": "^7.0.0"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^9.5.1",
+    "@antfu/eslint-config": "^11.0.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "@zotero-plugin/eslint-config": "^0.6.10",

@@ -10,7 +10,7 @@ interface TitleGuillemetOptions {
  * Replaces `《》` to `〈〉`
  * @see https://github.com/redleafnew/Chinese-STD-GB-T-7714-related-csl/issues/204
  */
-export const ToolTitleGuillemet = defineRule<TitleGuillemetOptions> ({
+export const ToolTitleGuillemet = defineRule<TitleGuillemetOptions>({
   id: "tool-title-guillemet",
   nameKey: "title-guillemet",
   scope: "field",
