@@ -44,6 +44,10 @@ describe("removeLeadingZerosFromPages", () => {
     expect(removeLeadingZerosFromPages("e0111")).toBe("e0111");
   });
 
+  it("should preserve dotted article numbers", () => {
+    expect(removeLeadingZerosFromPages("e25.00174")).toBe("e25.00174");
+  });
+
   it("should remove leading zeros from short page numbers", () => {
     expect(removeLeadingZerosFromPages("012")).toBe("12");
     expect(removeLeadingZerosFromPages("001")).toBe("1");

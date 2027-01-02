@@ -1,8 +1,8 @@
 {
   "extends": "zotero-types/entries/base",
   "compilerOptions": {
-    "types": ["mocha", "chai", "zotero-types"]
+    "types": ["zotero-types"]
   },
-  "include": ["./**/*.ts", "typings", "../src"],
+  "include": ["./**/*.ts", "../src"],
   "exclude": []
 }

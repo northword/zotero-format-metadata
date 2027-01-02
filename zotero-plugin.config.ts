@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { env } from "node:process";
 import { defineConfig } from "zotero-plugin-scaffold";
-import { fse } from "zotero-plugin-scaffold/vendor";
 import pkg from "./package.json";
 
 export default defineConfig({
@@ -13,7 +12,7 @@ export default defineConfig({
   updateURL: `https://github.com/{{owner}}/{{repo}}/releases/download/releaser/{{updateJson}}`,
   xpiDownloadLink: "https://github.com/{{owner}}/{{repo}}/releases/download/v{{version}}/{{xpiName}}.xpi",
 
-  server: {
+  devServer: {
     prefs: {
       "extensions.zotero.httpServer.port": 23119,
     },
@@ -127,12 +126,12 @@ export default defineConfig({
           | ${Rules.getAll().map(r => `"${r.id}"`).join("\n  | ")}
         `.replaceAll(" ".repeat(8), "");
 
-        fse.outputFileSync("typings/rules.d.ts", dts);
+        writeFileSync("typings/rules.d.ts", dts);
       },
-      "build:done": ({ dist }) => {
+      "build:done": ({ config }) => {
         // The license must be shipped in the .xpi, not only in the repository
         for (const file of ["LICENSE", "NOTICE"]) {
-          if (!existsSync(`${dist}/addon/${file}`)) {
+          if (!existsSync(`${config.dist}/addon/${file}`)) {
             throw new Error(`${file} is missing from the built plugin. It must be shipped in the .xpi.`);
           }
         }
@@ -148,9 +147,9 @@ export default defineConfig({
     github: {
       enable: "ci",
       updater: "releaser",
-      releaseNote(ctx: any) {
-        let notes = `${ctx.release.changelog}  \n\n`;
-        notes += `![GitHub release (by tag)](https://img.shields.io/github/downloads/${ctx.release.github.repository}/${ctx.release.bumpp.tag}/total)  \n\n`;
+      releaseNote(ctx) {
+        let notes = `${ctx.changelog}  \n\n`;
+        notes += `![GitHub release (by tag)](https://img.shields.io/github/downloads/${ctx.config.release.github.repository}/${ctx.tag}/total)  \n\n`;
         return notes;
       },
     },
