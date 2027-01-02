@@ -123,9 +123,7 @@ export class ProgressUI {
       ? [
           "[",
           `✔️${pass}`,
-          error
-            ? ` ❌${error}`
-            : "",
+          error ? ` ❌${error}` : "",
           "] ",
           getString(stopped ? "info-batch-stopped" : "info-batch-finish"),
         ].join("")
@@ -135,15 +133,11 @@ export class ProgressUI {
     this.lintLine?.setProgress(100);
     this.saveLine?.setText(
       saved > 0
-        ? getString("info-batch-saved", {
-            args: { count: saved },
-          })
+        ? getString("info-batch-saved", { args: { count: saved } })
         : getString("info-batch-nothing-to-save"),
     );
     this.saveLine?.setProgress(100);
-    this.actionLine?.setText(getString("info-batch-duration", {
-      args: { seconds: duration },
-    }));
+    this.actionLine?.setText(getString("info-batch-duration", { args: { seconds: duration } }));
 
     this.scheduleClose(CLOSE_DELAY);
   }
@@ -175,9 +169,7 @@ export class ProgressUI {
 
   private setLine(line: ProgressLine | undefined, label: FluentMessageId, done: number, total: number): void {
     line?.setText(`[${done}/${total}] ${getString(label)}`);
-    line?.setProgress(total > 0
-      ? (done / total) * 100
-      : 100);
+    line?.setProgress(total > 0 ? (done / total) * 100 : 100);
   }
 
   /** Put the three lines back to the state of a run that is about to start. */

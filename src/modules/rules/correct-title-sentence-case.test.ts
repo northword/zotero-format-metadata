@@ -138,30 +138,22 @@ describe("custom terms", () => {
     terms.reduce((acc, term) => acc.replace(toSearchRegex(term.search), term.replace), toSentenceCase(title));
 
   it("should match whole words only", () => {
-    expect(applyTerms("Natural history of the Ural Mountains", [
-      { search: "ural", replace: "Ural" },
-    ]))
+    expect(applyTerms("Natural history of the Ural Mountains", [{ search: "ural", replace: "Ural" }]))
       .toBe("Natural history of the Ural mountains");
   });
 
   it("should replace every occurrence", () => {
-    expect(applyTerms("finnish identity and finnish bears", [
-      { search: "finnish", replace: "Finnish" },
-    ]))
+    expect(applyTerms("finnish identity and finnish bears", [{ search: "finnish", replace: "Finnish" }]))
       .toBe("Finnish identity and Finnish bears");
   });
 
   it("should match the term case-insensitively", () => {
-    expect(applyTerms("Ecology of Brazilian Amazonia", [
-      { search: "Amazonia", replace: "Amazonia" },
-    ]))
+    expect(applyTerms("Ecology of Brazilian Amazonia", [{ search: "Amazonia", replace: "Amazonia" }]))
       .toBe("Ecology of brazilian Amazonia");
   });
 
   it("should keep the semantics of a regex literal", () => {
-    expect(applyTerms("Natural resources", [
-      { search: "/(?<=Nat)ural/g", replace: "contra" },
-    ]))
+    expect(applyTerms("Natural resources", [{ search: "/(?<=Nat)ural/g", replace: "contra" }]))
       .toBe("Natcontra resources");
   });
 });

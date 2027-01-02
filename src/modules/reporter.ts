@@ -70,9 +70,7 @@ export class Reporter {
         fontFamily: "Segoe UI, sans-serif",
         fontSize: "14px",
       },
-      children: [
-        buildBatchProps(infos, () => this.closeIfSingle()),
-      ],
+      children: [buildBatchProps(infos, () => this.closeIfSingle())],
     });
 
     this.dialog = dialog;
@@ -260,9 +258,7 @@ function createRuleResultRow(
         },
         styles: {
           fontWeight: "bold",
-          color: info.level === "error"
-            ? "var(--accent-red)"
-            : "var(--accent-orange)",
+          color: info.level === "error" ? "var(--accent-red)" : "var(--accent-orange)",
           minWidth: "80px",
           textDecoration: "none",
         },

@@ -50,9 +50,7 @@ function getReporterWindow(): Window | undefined {
 /** The batches appended so far, one element each. */
 function getBatches(win: Window): Element[] {
   const container = win.document.getElementById(REPORTER_CONTAINER_ID);
-  return container
-    ? Array.from(container.children)
-    : [];
+  return container ? Array.from(container.children) : [];
 }
 
 /** The item cards of one batch, i.e. everything after its header. */

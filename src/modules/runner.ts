@@ -347,10 +347,7 @@ export class LintRunner {
         RULE_TIMEOUT,
       )
         .catch((error) => {
-          batch.report(item, rule.id, {
-            level: "error",
-            message: messageOf(error),
-          });
+          batch.report(item, rule.id, { level: "error", message: messageOf(error) });
           logger.error(`[${rule.id}]`, error);
           failed = true;
         });

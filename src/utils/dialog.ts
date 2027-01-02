@@ -130,12 +130,7 @@ export function useDialog<T extends DialogHelper | SettingsDialogHelper>(dialog:
     win.sizeToContent();
   }
 
-  return {
-    dialog,
-    openAndWaitClose,
-    close,
-    fitToContent,
-  };
+  return { dialog, openAndWaitClose, close, fitToContent };
 }
 
 type SettingsDialogResult = Record<string, any>;
@@ -169,9 +164,7 @@ export function useSettingsDialog<T extends SettingsDialogResult>(): {
 
   async function openForSettings(title: string) {
     await openAndWaitClose(title);
-    return isEmpty(data)
-      ? false
-      : data as T;
+    return isEmpty(data) ? false : data as T;
   }
 
   return { dialog, openForSettings };
